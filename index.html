@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mi Negocio Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{brand:{50:'#eef2ff',500:'#6366f1',600:'#4f46e5',700:'#4338ca'}}}}}</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <style>
+        body{font-family:'Inter',sans-serif;overflow:hidden;transition:background-color .3s,color .3s}
+        .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
+        @keyframes slideIn{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+        .toast-animate{animation:slideIn .3s ease-out forwards}
+        @keyframes fadeSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+        .screen:not(.hidden){animation:fadeSlideUp .3s ease-out}
+        @keyframes modalUp{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}
+        #modal-producto:not(.hidden)>div,#modal-movimiento:not(.hidden)>div,#modal-cliente:not(.hidden)>div,#modal-kardex:not(.hidden)>div,#modal-confirmacion:not(.hidden)>div,#modal-preview:not(.hidden)>div,#teclado-numerico:not(.hidden)>div,#modal-devolucion:not(.hidden)>div,#modal-factura:not(.hidden)>div{animation:modalUp .3s cubic-bezier(.16,1,.3,1)}
+    </style>
+</head>
+<body class="h-screen flex flex-col bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
+
+    <!-- SPLASH -->
+    <div id="splash-screen" class="fixed inset-0 bg-gradient-to-br from-slate-900 via-brand-700 to-slate-900 z-[300] flex flex-col items-center justify-center transition-opacity duration-700">
+        <div class="relative mb-6"><div class="w-24 h-24 bg-white/10 rounded-[2rem] flex items-center justify-center backdrop-blur-sm border border-white/20 animate-pulse"><i class="fas fa-cash-register text-5xl text-white"></i></div><div class="absolute -inset-4 bg-brand-500/20 rounded-full blur-2xl animate-ping"></div></div>
+        <h1 class="text-2xl font-black text-white tracking-tight mb-2">MI NEGOCIO PRO</h1>
+        <p class="text-xs text-white/60 uppercase tracking-widest mb-8">Enterprise System</p>
+        <div class="flex gap-2"><span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay:0s"></span><span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay:.15s"></span><span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay:.3s"></span></div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-20 left-4 right-4 bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-2xl z-[200] hidden items-center gap-3 toast-animate"><i id="toast-icon" class="fas fa-info-circle text-brand-500 text-xl"></i><span id="toast-msg" class="font-medium text-sm flex-1"></span></div>
+
+    <!-- LOGIN -->
+    <div id="screen-login" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-6">
+        <div class="bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 text-center border border-slate-100">
+            <h1 class="text-2xl font-black text-slate-800 mb-1 tracking-tight">MI NEGOCIO PRO</h1>
+            <p class="text-xs text-slate-400 mb-8 font-medium uppercase tracking-widest">Enterprise POS</p>
+            <form id="form-login" class="space-y-4 text-left">
+                <input type="email" id="login-email" required maxlength="50" placeholder="Correo" class="w-full bg-slate-50 border-none rounded-xl p-4 text-sm focus:ring-2 focus:ring-brand-500 outline-none shadow-sm">
+                <input type="password" id="login-password" required maxlength="50" placeholder="Contraseña" class="w-full bg-slate-50 border-none rounded-xl p-4 text-sm focus:ring-2 focus:ring-brand-500 outline-none shadow-sm">
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition">INICIAR SESIÓN</button>
+                <button type="button" onclick="entrarModoDemo()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl active:scale-[0.98] transition text-sm mt-2"><i class="fas fa-play mr-2"></i>Ver Demostración</button>
+                <p id="login-error" class="text-red-500 text-xs text-center hidden font-bold mt-2"></p>
+            </form>
+            <div id="offline-banner" class="hidden mt-6 bg-amber-50 text-amber-700 text-xs font-bold p-3 rounded-xl border border-amber-200"><i class="fas fa-wifi mr-1"></i> Modo Offline</div>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md shadow-sm z-20 relative border-b border-slate-200 dark:border-slate-800">
+        <div class="flex justify-between items-center p-4">
+            <div class="flex items-center gap-3"><div><h1 class="text-sm font-black text-slate-800 dark:text-white tracking-tight leading-none">MI NEGOCIO</h1><p id="status-conexion" class="text-[10px] font-bold text-emerald-500 mt-1 uppercase tracking-wider"><i class="fas fa-circle text-[6px] mr-1"></i>Online</p></div></div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleCentroAlertas()" class="relative w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition"><i class="fas fa-bell"></i><span id="badge-alertas" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[9px] font-black w-4 h-4 rounded-full hidden items-center justify-center">0</span></button>
+                <button onclick="toggleDarkMode()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition"><i id="icon-theme" class="fas fa-moon"></i></button>
+                <span id="user-badge" class="text-[10px] font-black bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-lg uppercase tracking-wider"></span>
+                <button onclick="cerrarSesion()" class="text-slate-300 hover:text-red-500 transition"><i class="fas fa-right-from-bracket text-lg"></i></button>
+            </div>
+        </div>
+        <div id="badge-tasa" class="text-center text-[10px] font-bold bg-slate-900 dark:bg-slate-800 text-amber-400 py-1.5 tracking-wide"></div>
+    </header>
+
+    <!-- PANEL ALERTAS -->
+    <div id="centro-alertas" class="fixed top-20 right-4 w-80 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 z-50 hidden">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center"><h3 class="font-bold text-sm text-slate-700 dark:text-white">Centro de Alertas</h3><button onclick="document.getElementById('centro-alertas').classList.add('hidden')" class="text-slate-400">&times;</button></div>
+        <div id="lista-alertas" class="max-h-64 overflow-y-auto no-scrollbar p-2"></div>
+    </div>
+
+    <main id="app-content" class="flex-1 overflow-y-auto no-scrollbar p-4 pb-24 relative space-y-4">
+
+        <!-- DASHBOARD -->
+        <div id="screen-dashboard" class="screen hidden space-y-4">
+            <h2 class="text-xl font-black text-slate-800 dark:text-white">Dashboard Financiero</h2>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 p-4 rounded-2xl shadow-sm text-white relative overflow-hidden"><i class="fas fa-dollar-sign absolute -right-2 -bottom-2 text-6xl opacity-10"></i><p class="text-[10px] text-white/70 font-bold uppercase">Ingresos Hoy</p><p id="dash-ingresos-hoy" class="text-xl font-black mt-1">$0.00</p><p id="dash-ventas-hoy" class="text-[10px] text-white/70 font-bold mt-1">0 uds</p></div>
+                <div class="bg-gradient-to-br from-rose-500 to-rose-600 p-4 rounded-2xl shadow-sm text-white relative overflow-hidden" id="card-mermas"><i class="fas fa-arrow-trend-down absolute -right-2 -bottom-2 text-6xl opacity-10"></i><p class="text-[10px] text-white/70 font-bold uppercase">Mermas Hoy</p><p id="dash-mermas-hoy" class="text-xl font-black mt-1">0</p><p id="dash-perdidas-hoy" class="text-[10px] text-white/70 font-bold mt-1">$0.00</p></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex justify-between items-center admin-only">
+                <div><p class="text-[10px] text-slate-400 font-bold uppercase">Valor Inventario</p><p id="dash-valor-inventario" class="text-xl font-black mt-1 text-brand-600 dark:text-brand-400">$0.00</p></div>
+                <div class="text-right"><p class="text-[10px] text-slate-400 font-bold uppercase">Productos</p><p id="dash-total-productos" class="text-xl font-black mt-1">0</p></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 admin-only">
+                <div class="flex justify-between items-center mb-3"><p class="text-xs font-bold text-slate-400 uppercase">Comparativa</p><select id="filtro-comparativa" onchange="cargarComparativa()" class="bg-slate-100 dark:bg-slate-800 text-xs font-bold p-1 rounded-lg outline-none"><option value="semanal">Semanal</option><option value="mensual">Mensual</option></select></div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div><p class="text-[9px] text-slate-400 uppercase">Anterior</p><p id="comp-anterior" class="font-black text-slate-600 dark:text-white">$0</p></div>
+                    <div><p class="text-[9px] text-slate-400 uppercase">Actual</p><p id="comp-actual" class="font-black text-emerald-500">$0</p></div>
+                    <div><p class="text-[9px] text-slate-400 uppercase">Crecimiento</p><p id="comp-crecimiento" class="font-black text-brand-500">0%</p></div>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 admin-only"><p class="text-xs font-bold text-slate-400 uppercase mb-4">Stock Crítico</p><canvas id="chartStock" height="120"></canvas></div>
+        </div>
+
+        <!-- POS -->
+        <div id="screen-pos" class="screen hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-4 border border-slate-100 dark:border-slate-800">
+                <label class="block text-[10px] font-bold text-slate-400 mb-2 uppercase">Cliente (Cédula/RIF)</label>
+                <div class="flex gap-2">
+                    <input type="text" id="pos-cliente-id" maxlength="20" placeholder="V-12345678" class="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none text-slate-800 dark:text-white">
+                    <input type="text" id="pos-cliente-nombre-input" maxlength="100" placeholder="Nombre" class="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none text-slate-800 dark:text-white">
+                    <button onclick="registrarClienteRapido()" class="bg-brand-600 text-white px-4 rounded-xl text-sm font-bold active:scale-[0.98]"><i class="fas fa-user-plus"></i></button>
+                </div>
+                <p id="pos-cliente-nombre" class="text-xs font-bold text-emerald-600 mt-2 hidden"><i class="fas fa-check-circle mr-1"></i> <span></span></p>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-4 border border-slate-100 dark:border-slate-800 relative">
+                <div class="flex gap-2">
+                    <input type="text" id="input-codigo" maxlength="50" placeholder="Escanear o buscar..." class="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none text-slate-800 dark:text-white">
+                    <button onclick="iniciarScanner('input-codigo')" class="bg-slate-900 dark:bg-slate-700 text-white px-5 rounded-xl shadow-lg active:scale-[0.98]"><i class="fas fa-barcode text-lg"></i></button>
+                </div>
+                <div id="sugerencias-busqueda" class="hidden absolute left-4 right-4 mt-2 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 max-h-60 overflow-y-auto z-40"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-100 dark:border-slate-800">
+                <table class="w-full text-left"><thead class="bg-slate-50 dark:bg-slate-800 border-b text-[10px] text-slate-400 uppercase"><tr><th class="p-3 font-bold">Producto</th><th class="p-3 font-bold text-center">Cant</th><th class="p-3 font-bold text-right">Total</th></tr></thead><tbody id="tabla-carrito" class="divide-y divide-slate-50 dark:divide-slate-800 text-sm"></tbody></table>
+            </div>
+
+            <div class="bg-slate-900 dark:bg-slate-800 rounded-3xl shadow-xl p-5 text-white border border-slate-700">
+                <div class="flex justify-between items-end mb-5"><div><p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Total (IVA Incl.)</p><p id="total-general" class="text-2xl font-black leading-none">$0.00 <br><span class="text-amber-400 text-base font-bold">Bs. 0.00</span></p></div></div>
+                <button onclick="conectarImpresoraBluetooth()" id="btn-bluetooth" class="w-full bg-slate-800 border border-slate-600 text-white font-bold py-3 rounded-xl active:scale-[0.98] transition text-xs uppercase mb-3"><i class="fab fa-bluetooth-b mr-1"></i> <span id="bt-status">Conectar Impresora</span></button>
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <button onclick="procesarVenta(false)" class="bg-emerald-500 text-white font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition text-xs uppercase"><i class="fas fa-check mr-1"></i> Cobrar</button>
+                    <button onclick="abrirModal('modal-factura')" class="bg-white text-slate-900 font-bold py-4 rounded-xl shadow-lg active:scale-[0.98] transition text-xs uppercase"><i class="fas fa-file-invoice mr-1"></i> Facturar</button>
+                </div>
+                <button onclick="abrirModal('modal-devolucion')" class="w-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 font-bold py-3 rounded-xl active:scale-[0.98] transition text-xs uppercase border border-amber-200 dark:border-amber-800"><i class="fas fa-rotate-left mr-1"></i> Procesar Devolución</button>
+            </div>
+        </div>
+
+        <!-- INVENTARIO -->
+        <div id="screen-inventario" class="screen admin-only hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-xl font-black text-slate-800 dark:text-white">Inventario</h2><button onclick="abrirModalProducto()" class="bg-brand-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-lg active:scale-[0.98] uppercase"><i class="fas fa-plus mr-1"></i> Nuevo</button></div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-3 border border-slate-100 dark:border-slate-800 relative"><div class="flex items-center gap-3"><i class="fas fa-magnifying-glass text-slate-400"></i><input type="text" id="buscador-inventario" maxlength="50" placeholder="Buscar..." class="flex-1 bg-transparent text-sm outline-none text-slate-800 dark:text-white"><button onclick="document.getElementById('buscador-inventario').value=''; renderizarListaInventario();" class="text-slate-300"><i class="fas fa-times"></i></button></div></div>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="abrirModalMovimiento('ENTRADA_MANUAL')" class="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 p-4 rounded-2xl border border-blue-100 dark:border-blue-800 flex flex-col items-center active:scale-[0.98]"><i class="fas fa-arrow-down text-xl mb-2"></i><span class="font-bold text-xs uppercase">Entrada</span></button>
+                <button onclick="abrirModalMovimiento('SALIDA_MERMA')" class="bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 p-4 rounded-2xl border border-rose-100 dark:border-rose-800 flex flex-col items-center active:scale-[0.98]"><i class="fas fa-arrow-up text-xl mb-2"></i><span class="font-bold text-xs uppercase">Merma</span></button>
+            </div>
+            <ul id="lista-productos" class="space-y-3 pb-4"></ul>
+        </div>
+
+        <!-- REPORTES -->
+        <div id="screen-reportes" class="screen admin-only hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-xl font-black text-slate-800 dark:text-white">Auditoría</h2>
+                <div class="flex gap-2"><button onclick="exportarCSV()" class="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-3 py-2 rounded-xl text-xs font-bold active:scale-[0.98]"><i class="fas fa-file-csv mr-1"></i> Excel</button><button onclick="descargarRespaldo()" class="bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 px-3 py-2 rounded-xl text-xs font-bold active:scale-[0.98]"><i class="fas fa-database mr-1"></i> Respaldo</button></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-4 border border-slate-100 dark:border-slate-800">
+                <div class="grid grid-cols-2 gap-3 mb-3"><input type="date" id="filtro-fecha-inicio" class="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-xs font-bold text-slate-800 dark:text-white outline-none"><input type="date" id="filtro-fecha-fin" class="bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-xs font-bold text-slate-800 dark:text-white outline-none"></div>
+                <button onclick="cargarReportes()" class="w-full bg-slate-900 dark:bg-slate-700 text-white font-bold py-3 rounded-xl shadow-lg active:scale-[0.98] text-xs uppercase">Generar Reporte</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-emerald-500 rounded-2xl p-3 text-white text-center shadow-sm"><p class="text-[9px] font-bold opacity-80 uppercase">Entradas</p><p id="resumen-entradas" class="text-xl font-black">0</p></div>
+                <div class="bg-rose-500 rounded-2xl p-3 text-white text-center shadow-sm"><p class="text-[9px] font-bold opacity-80 uppercase">Mermas</p><p id="resumen-salidas" class="text-xl font-black">0</p></div>
+                <div class="bg-brand-500 rounded-2xl p-3 text-white text-center shadow-sm"><p class="text-[9px] font-bold opacity-80 uppercase">Ventas</p><p id="resumen-ventas" class="text-xl font-black">0</p></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-100 dark:border-slate-800">
+                <div class="max-h-96 overflow-y-auto no-scrollbar">
+                    <table class="w-full text-left text-xs"><thead class="bg-slate-50 dark:bg-slate-800 text-slate-400 sticky top-0 uppercase border-b dark:border-slate-700"><tr><th class="p-3 font-bold">Fecha</th><th class="p-3 font-bold">Prod</th><th class="p-3 font-bold">Tipo</th><th class="p-3 font-bold text-center">Cant</th><th class="p-3 font-bold">Motivo</th></tr></thead><tbody id="tabla-reportes"></tbody></table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- NAV -->
+    <nav id="bottom-nav" class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-100 dark:border-slate-800 fixed bottom-0 w-full flex justify-around items-center h-16 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.03)]">
+        <button data-screen="dashboard" class="nav-btn flex flex-col items-center text-slate-400 p-2 w-full transition-colors"><i class="fas fa-chart-pie text-xl mb-1"></i><span class="text-[10px] font-bold uppercase">Inicio</span></button>
+        <button data-screen="pos" class="nav-btn flex flex-col items-center text-slate-400 p-2 w-full transition-colors"><i class="fas fa-cash-register text-xl mb-1"></i><span class="text-[10px] font-bold uppercase">Vender</span></button>
+        <button data-screen="inventario" class="nav-btn admin-only flex flex-col items-center text-slate-400 p-2 w-full transition-colors"><i class="fas fa-boxes-stacked text-xl mb-1"></i><span class="text-[10px] font-bold uppercase">Stock</span></button>
+        <button data-screen="reportes" class="nav-btn admin-only flex flex-col items-center text-slate-400 p-2 w-full transition-colors"><i class="fas fa-file-lines text-xl mb-1"></i><span class="text-[10px] font-bold uppercase">Data</span></button>
+    </nav>
+
+    <!-- MODAL SCANNER -->
+    <div id="modal-scanner" class="fixed inset-0 bg-black z-[60] hidden flex-col"><div class="p-4 flex justify-between items-center text-white"><h3 class="font-bold text-sm">Escaneando...</h3><button onclick="detenerScanner()" class="bg-white/20 px-3 py-1 rounded-lg text-xs font-bold">Cerrar</button></div><div id="reader" class="flex-1 w-full"></div></div>
+
+    <!-- MODAL PRODUCTO -->
+    <div id="modal-producto" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"><div class="bg-slate-900 dark:bg-slate-800 text-white p-5 flex justify-between items-center"><h2 class="text-sm font-bold uppercase">Nuevo Producto</h2><button onclick="cerrarModalProducto()" class="text-white/50 hover:text-white text-2xl">&times;</button></div><form id="form-nuevo-producto" class="p-5 overflow-y-auto no-scrollbar space-y-4"><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Código</label><div class="flex gap-2"><input type="text" id="nuevo-codigo" required maxlength="50" class="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"><button type="button" onclick="iniciarScanner('nuevo-codigo')" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-4 rounded-xl"><i class="fas fa-barcode"></i></button></div></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Nombre</label><input type="text" id="nuevo-nombre" required maxlength="100" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Moneda</label><select id="nuevo-moneda" required class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"><option value="USD">🇺🇸 USD</option><option value="VES">🇻🇪 VES</option></select></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Compra</label><input type="number" step="0.01" min="0" max="9999999" id="nuevo-precio-compra" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Venta</label><input type="number" step="0.01" min="0.01" max="9999999" id="nuevo-precio-venta" required class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Cantidad Inicial</label><input type="number" id="nuevo-stock" required min="0" max="1000000" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><button type="submit" class="w-full bg-brand-600 text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-[0.98] mt-4 uppercase">Guardar</button></form></div></div>
+
+    <!-- MODAL MOVIMIENTO -->
+    <div id="modal-movimiento" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"><div id="mov-header" class="p-5 flex justify-between items-center text-white"><h2 id="mov-titulo" class="text-sm font-bold uppercase">Movimiento</h2><button onclick="cerrarModalMovimiento()" class="text-white/50 hover:text-white text-2xl">&times;</button></div><form id="form-movimiento" class="p-5 overflow-y-auto no-scrollbar space-y-4"><input type="hidden" id="mov-tipo"><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Producto</label><select id="mov-producto" required class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></select></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Cantidad</label><input type="number" id="mov-cantidad" required min="1" max="1000000" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Motivo</label><input type="text" id="mov-motivo" required maxlength="100" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><button type="submit" id="btn-guardar-mov" class="w-full text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-[0.98] mt-4 uppercase">Registrar</button></form></div></div>
+
+    <!-- MODAL CLIENTE -->
+    <div id="modal-cliente" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"><div class="bg-emerald-600 text-white p-5 flex justify-between items-center"><h2 class="text-sm font-bold uppercase">Nuevo Cliente</h2><button onclick="cerrarModalCliente()" class="text-white/50 hover:text-white text-2xl">&times;</button></div><form id="form-cliente" class="p-5 overflow-y-auto no-scrollbar space-y-4"><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Cédula / RIF *</label><input type="text" id="cli-id" required maxlength="20" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Nombre *</label><input type="text" id="cli-nombre" required maxlength="100" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Teléfono</label><input type="tel" id="cli-telefono" maxlength="15" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><button type="submit" class="w-full bg-emerald-600 text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-[0.98] mt-4 uppercase">Guardar</button></form></div></div>
+
+    <!-- MODAL TECLADO -->
+    <div id="teclado-numerico" class="fixed inset-0 bg-slate-900/80 z-[70] hidden items-end justify-center backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-[2rem] p-6 shadow-2xl border-t border-slate-200 dark:border-slate-800"><div class="flex justify-between items-center mb-4"><p id="teclado-titulo" class="text-sm font-bold text-slate-400 uppercase">Ingrese valor</p><button onclick="cerrarTeclado()" class="text-slate-400 text-2xl">&times;</button></div><input type="text" id="teclado-display" readonly class="w-full bg-slate-100 dark:bg-slate-800 rounded-xl p-4 text-3xl font-black text-right mb-4 outline-none text-slate-800 dark:text-white"><div class="grid grid-cols-3 gap-3"><button onclick="teclaNumero('1')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">1</button><button onclick="teclaNumero('2')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">2</button><button onclick="teclaNumero('3')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">3</button><button onclick="teclaNumero('4')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">4</button><button onclick="teclaNumero('5')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">5</button><button onclick="teclaNumero('6')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">6</button><button onclick="teclaNumero('7')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">7</button><button onclick="teclaNumero('8')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">8</button><button onclick="teclaNumero('9')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">9</button><button onclick="teclaBorrar()" class="bg-rose-100 text-rose-600 p-5 rounded-xl text-xl font-bold active:scale-95 transition"><i class="fas fa-delete-left"></i></button><button onclick="teclaNumero('0')" class="bg-slate-100 dark:bg-slate-800 p-5 rounded-xl text-2xl font-bold active:scale-95 transition text-slate-700 dark:text-white">0</button><button onclick="teclaConfirmar()" class="bg-emerald-500 text-white p-5 rounded-xl text-xl font-bold active:scale-95 transition"><i class="fas fa-check"></i></button></div></div></div>
+
+    <!-- MODAL PREVIEW -->
+    <div id="modal-preview" class="fixed inset-0 bg-slate-900/80 z-[65] hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden"><div class="bg-slate-900 text-white p-4 flex justify-between items-center"><h2 class="text-sm font-bold uppercase"><i class="fas fa-receipt mr-2"></i>Verificar Ticket</h2><button onclick="cerrarPreview()" class="text-white/50 text-2xl">&times;</button></div><div id="preview-contenido" class="p-5 max-h-96 overflow-y-auto font-mono text-sm text-slate-800 dark:text-slate-200"></div><div class="p-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-3"><button onclick="cerrarPreview()" class="bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-white font-bold py-3 rounded-xl active:scale-[0.98] transition text-xs uppercase">Editar</button><button onclick="confirmarVentaDesdePreview()" class="bg-emerald-500 text-white font-bold py-3 rounded-xl active:scale-[0.98] transition text-xs uppercase">Confirmar</button></div></div></div>
+
+    <!-- MODAL CONFIRMACION -->
+    <div id="modal-confirmacion" class="fixed inset-0 bg-slate-900/70 z-[80] hidden items-center justify-center p-6 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-[2rem] shadow-2xl overflow-hidden text-center"><div class="pt-8 pb-4"><div id="confirm-icono" class="w-16 h-16 mx-auto rounded-full bg-rose-100 flex items-center justify-center"><i class="fas fa-triangle-exclamation text-2xl text-rose-500"></i></div></div><h3 id="confirm-titulo" class="text-lg font-black text-slate-800 dark:text-white px-6">¿Estás seguro?</h3><p id="confirm-mensaje" class="text-sm text-slate-500 dark:text-slate-400 px-6 py-3">Esta acción no se puede deshacer.</p><div class="grid grid-cols-2 gap-3 p-5"><button onclick="confirmarRespuesta(false)" class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-white font-bold py-3 rounded-xl text-sm active:scale-[0.98] transition">Cancelar</button><button onclick="confirmarRespuesta(true)" id="btn-confirmar-accion" class="bg-rose-500 text-white font-bold py-3 rounded-xl text-sm active:scale-[0.98] transition">Confirmar</button></div></div></div>
+
+    <!-- MODAL KARDEX -->
+    <div id="modal-kardex" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-end sm:items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"><div class="bg-slate-900 text-white p-5 flex justify-between items-center"><div><h2 class="text-sm font-bold uppercase">Historial del Producto</h2><p id="kardex-producto-nombre" class="text-xs text-white/60 mt-1"></p></div><button onclick="cerrarModal('modal-kardex')" class="text-white/50 hover:text-white text-2xl">&times;</button></div><div id="kardex-lista" class="p-4 overflow-y-auto no-scrollbar space-y-2 flex-1"></div></div></div>
+
+    <!-- MODAL FACTURA SENIAT -->
+    <div id="modal-factura" class="fixed inset-0 bg-slate-900/80 z-[66] hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden"><div class="bg-indigo-600 text-white p-4 flex justify-between items-center"><h2 class="text-sm font-bold uppercase"><i class="fas fa-file-invoice-dollar mr-2"></i>Factura SENIAT</h2><button onclick="cerrarModal('modal-factura')" class="text-white/50 text-2xl">&times;</button></div><div class="p-5 space-y-4"><p class="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl">Providencia SNAT/2011/0071. IVA: 16%. Tasa BCV aplicada.</p><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">RIF del Cliente</label><input type="text" id="factura-rif" maxlength="15" placeholder="J-12345678-9" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Razón Social</label><input type="text" id="factura-razon" maxlength="100" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><button onclick="emitirFacturaElectronica()" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-[0.98] uppercase">Emitir Factura</button></div></div></div>
+
+    <!-- MODAL DEVOLUCION -->
+    <div id="modal-devolucion" class="fixed inset-0 bg-slate-900/80 z-[67] hidden items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] shadow-2xl overflow-hidden"><div class="bg-amber-500 text-white p-4 flex justify-between items-center"><h2 class="text-sm font-bold uppercase"><i class="fas fa-rotate-left mr-2"></i>Nota de Crédito</h2><button onclick="cerrarModal('modal-devolucion')" class="text-white/50 text-2xl">&times;</button></div><div class="p-5 space-y-4"><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">ID de Factura Original</label><input type="number" id="dev-factura-id" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none"></div><div><label class="block text-[10px] font-bold text-slate-400 mb-1 uppercase">Motivo de Devolución</label><textarea id="dev-motivo" maxlength="200" rows="3" class="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-xl p-3 text-sm outline-none resize-none"></textarea></div><div class="flex items-center gap-2"><input type="checkbox" id="dev-restituir" checked class="rounded"><label for="dev-restituir" class="text-xs font-bold text-slate-600 dark:text-slate-300">Restituir stock al inventario</label></div><button onclick="procesarDevolucion()" class="w-full bg-amber-500 text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-[0.98] uppercase">Procesar Devolución</button></div></div></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
