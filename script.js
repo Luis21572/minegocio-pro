@@ -1,6 +1,6 @@
 // MI NEGOCIO PRO - script.js FINAL (listo para pegar)
 var SUPABASE_URL = 'https://mzfepqgzegiebzonrlti.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_PEGA_AQUI_TU_CLAVE_COMPLETA';
+var SUPABASE_KEY = 'sb_publishable_jTG-oZoriKpP2sqhVpeB1g_sg7MC7mv';
 var supabase = null;
 var supabaseOK = false;
 
