@@ -1,12 +1,3 @@
-/* ============================================================
-   MI NEGOCIO PRO — script.js (versión endurecida v2)
-   - Sin declaraciones duplicadas
-   - Inicialización blindada (nunca se congela)
-   - Manejo de errores global
-   - Modo offline graceful
-   - Reintentos automáticos en fallos de red
-   ============================================================ */
-
 // ==========================================
 // 1. CONFIGURACIÓN (EDITA ESTAS 2 LÍNEAS)
 // ==========================================
