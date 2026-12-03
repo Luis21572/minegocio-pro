@@ -1,6 +1,6 @@
 // MI NEGOCIO PRO - script.js (version limpia v3 - con demo y espera de supabase)
 var SUPABASE_URL = 'https://mzfepqgzegiebzonrlti.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_jTG-oZoriKpP2sqhVpeBig_sg7MC7mv';
+var SUPABASE_KEY = 'sb_publishable_jTG-oZoriKpP2sqhVpeB1g_sg7MC7mv';
 var supabase = null;
 var supabaseOK = false;
 
