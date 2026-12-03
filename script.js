@@ -1,4 +1,3 @@
-"use strict";
 /* ============================================================
    MI NEGOCIO PRO — script.js (versión endurecida v2)
    - Sin declaraciones duplicadas
